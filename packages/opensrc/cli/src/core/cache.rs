@@ -160,9 +160,11 @@ pub fn get_package_info(name: &str, registry: Registry) -> Result<Option<Package
         .find(|p| p.name == name && p.registry == registry))
 }
 
-pub fn get_repo_info(display_name: &str) -> Result<Option<RepoEntry>> {
+pub fn get_repo_info(display_name: &str, version: &str) -> Result<Option<RepoEntry>> {
     let (_, repos) = list_sources()?;
-    Ok(repos.into_iter().find(|r| r.name == display_name))
+    Ok(repos
+        .into_iter()
+        .find(|r| r.name == display_name && r.version == version))
 }
 
 pub fn extract_repo_base_path(full_path: &str) -> String {

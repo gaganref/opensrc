@@ -11,14 +11,17 @@ pub fn run(items: &[String]) -> Result<()> {
     let mut had_errors = false;
 
     let mut removed_packages: Vec<(String, Registry)> = Vec::new();
-    let mut removed_repos: Vec<String> = Vec::new();
+    let mut removed_repos: Vec<(String, Option<String>)> = Vec::new();
 
     for item in items {
         let is_repo = is_repo_spec(item) || (item.contains('/') && !item.contains(':'));
 
         if is_repo {
-            let display_name = match parse_repo_spec(item) {
-                Some(spec) => format!("{}/{}/{}", spec.host, spec.owner, spec.repo),
+            let (display_name, version) = match parse_repo_spec(item) {
+                Some(spec) => (
+                    format!("{}/{}/{}", spec.host, spec.owner, spec.repo),
+                    spec.git_ref,
+                ),
                 None => {
                     println!("  ✗ Could not parse repo spec: {item}");
                     had_errors = true;
@@ -26,11 +29,15 @@ pub fn run(items: &[String]) -> Result<()> {
                 }
             };
 
-            match remove_repo_source(&display_name, None) {
+            match remove_repo_source(&display_name, version.as_deref()) {
                 Ok(true) => {
-                    println!("  ✓ Removed {display_name}");
+                    if let Some(ref version) = version {
+                        println!("  ✓ Removed {display_name}@{version}");
+                    } else {
+                        println!("  ✓ Removed {display_name}");
+                    }
                     removed += 1;
-                    removed_repos.push(display_name);
+                    removed_repos.push((display_name, version));
                 }
                 Ok(false) => {
                     println!("  ⚠ {item} not found");
@@ -109,7 +116,15 @@ pub fn run(items: &[String]) -> Result<()> {
 
         let remaining_repos: Vec<_> = repos
             .into_iter()
-            .filter(|r| !removed_repos.contains(&r.name))
+            .filter(|r| {
+                !removed_repos.iter().any(|(name, version)| {
+                    r.name == *name
+                        && match version {
+                            Some(version) => r.version == *version,
+                            None => true,
+                        }
+                })
+            })
             .collect();
 
         write_sources(remaining_packages, remaining_repos)?;

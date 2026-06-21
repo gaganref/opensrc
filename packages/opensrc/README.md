@@ -35,6 +35,16 @@ rg "ZodError" $(opensrc path zod@3.22.0)
 cat $(opensrc path pypi:flask@3.0.0)/src/flask/app.py
 ```
 
+Pinned repository refs:
+
+```bash
+rg "Router" $(opensrc path vercel/next.js#canary)
+cat $(opensrc path facebook/react@v19.0.0)/packages/react/src/React.js
+opensrc path Effect-TS/effect#0123456789abcdef0123456789abcdef01234567
+```
+
+Repository refs can be branches, tags, or commit SHAs. Explicit refs must resolve successfully; opensrc will not fall back to the default branch when a requested ref is missing.
+
 Options:
 - `--cwd <path>` — working directory for lockfile version resolution
 - `--verbose` — show progress during fetch
@@ -64,8 +74,11 @@ opensrc list --json   # JSON output
 ```bash
 opensrc remove zod
 opensrc remove vercel/next.js
+opensrc remove vercel/next.js#canary
 opensrc rm pypi:requests
 ```
+
+Removing `owner/repo#ref` removes only that cached ref. Removing `owner/repo` removes all cached refs for that repository.
 
 ### Clean cache
 
@@ -88,6 +101,8 @@ opensrc clean --crates   # only crates.io packages
 | GitHub | `owner/repo` or URL | `opensrc path vercel/next.js` |
 | GitLab | `gitlab:` or URL | `opensrc path gitlab:owner/repo` |
 | Bitbucket | `bitbucket:` or URL | `opensrc path bitbucket:owner/repo` |
+
+Repository refs use `#ref` or `@ref`, for example `opensrc path vercel/next.js#canary` or `opensrc path vercel/next.js@v15.0.0`.
 
 ## How It Works
 

@@ -30,6 +30,10 @@ pub struct ResolvedRepo {
     pub display_name: String,
 }
 
+pub fn is_commit_hash_ref(git_ref: &str) -> bool {
+    (7..=40).contains(&git_ref.len()) && git_ref.chars().all(|c| c.is_ascii_hexdigit())
+}
+
 pub fn parse_repo_spec(spec: &str) -> Option<RepoSpec> {
     let input = spec.trim();
     let mut remaining = input.to_string();
@@ -70,7 +74,11 @@ pub fn parse_repo_spec(spec: &str) -> Option<RepoSpec> {
             repo = repo[..repo.len() - 4].to_string();
         }
 
-        if path_parts.len() >= 4 && (path_parts[2] == "tree" || path_parts[2] == "blob") {
+        if let Some(fragment) = url.fragment() {
+            if !fragment.is_empty() {
+                git_ref = Some(fragment.to_string());
+            }
+        } else if path_parts.len() >= 4 && (path_parts[2] == "tree" || path_parts[2] == "blob") {
             git_ref = Some(path_parts[3].to_string());
         }
 
@@ -360,6 +368,36 @@ mod tests {
         assert_eq!(spec.owner, "vercel");
         assert_eq!(spec.repo, "next.js");
         assert_eq!(spec.git_ref, Some("canary".into()));
+    }
+
+    #[test]
+    fn test_parse_repo_spec_with_hash_ref() {
+        let spec = parse_repo_spec("vercel/next.js#canary").unwrap();
+        assert_eq!(spec.owner, "vercel");
+        assert_eq!(spec.repo, "next.js");
+        assert_eq!(spec.git_ref, Some("canary".into()));
+    }
+
+    #[test]
+    fn test_parse_repo_spec_url_fragment_ref() {
+        let spec = parse_repo_spec("https://github.com/vercel/next.js#canary").unwrap();
+        assert_eq!(spec.owner, "vercel");
+        assert_eq!(spec.repo, "next.js");
+        assert_eq!(spec.git_ref, Some("canary".into()));
+    }
+
+    #[test]
+    fn test_is_commit_hash_ref() {
+        assert!(is_commit_hash_ref("abc1234"));
+        assert!(is_commit_hash_ref(
+            "0123456789abcdef0123456789abcdef01234567"
+        ));
+        assert!(!is_commit_hash_ref("abc123"));
+        assert!(!is_commit_hash_ref(
+            "0123456789abcdef0123456789abcdef012345678"
+        ));
+        assert!(!is_commit_hash_ref("branch-name"));
+        assert!(!is_commit_hash_ref("123zzzz"));
     }
 
     #[test]

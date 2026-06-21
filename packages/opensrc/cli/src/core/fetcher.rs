@@ -129,7 +129,7 @@ fn ensure_repo_cached(spec: &str, verbose: bool) -> Result<FetchOutcome> {
     let display = format!("{}/{}/{}", repo_spec.host, repo_spec.owner, repo_spec.repo);
 
     if let Some(ref r) = repo_spec.git_ref {
-        if let Some(existing) = get_repo_info(&display)? {
+        if let Some(existing) = get_repo_info(&display, r)? {
             if existing.version == *r {
                 return Ok(FetchOutcome {
                     path: get_absolute_path(&existing.path)?,
@@ -170,7 +170,10 @@ fn ensure_repo_cached(spec: &str, verbose: bool) -> Result<FetchOutcome> {
         path: result.path.clone(),
         fetched_at: now_iso(),
     };
-    if let Some(idx) = repos.iter().position(|r| r.name == entry.name) {
+    if let Some(idx) = repos
+        .iter()
+        .position(|r| r.name == entry.name && r.version == entry.version)
+    {
         repos[idx] = entry.clone();
     } else {
         repos.push(entry.clone());

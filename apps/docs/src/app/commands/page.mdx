@@ -30,6 +30,18 @@ grep -r "Router" $(opensrc path vercel/next.js)/packages/next/src/
 
 Progress output goes to stderr, the path to stdout, so `$(opensrc path ...)` works cleanly in subshells.
 
+### Repository refs
+
+Repository specs can include branches, tags, or commit SHAs with `#ref` or `@ref`:
+
+```bash
+opensrc path vercel/next.js#canary
+opensrc path facebook/react@v19.0.0
+opensrc path Effect-TS/effect#0123456789abcdef0123456789abcdef01234567
+```
+
+Explicit refs must resolve successfully. opensrc will not fall back to the default branch when a requested ref is missing.
+
 ### Multiple packages
 
 Pass multiple specs to print one path per line:
@@ -64,7 +76,10 @@ Remove a specific package or repository from the cache:
 opensrc remove zod
 opensrc remove pypi:requests
 opensrc remove vercel/ai
+opensrc remove vercel/ai#main
 ```
+
+Removing `owner/repo#ref` removes only that cached ref. Removing `owner/repo` removes all cached refs for that repository.
 
 ## clean
 
